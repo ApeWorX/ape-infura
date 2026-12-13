@@ -3,6 +3,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 from ape import networks
+from requests import HTTPError
 from web3.exceptions import ExtraDataLengthError
 
 if TYPE_CHECKING:
@@ -158,7 +159,12 @@ def test_chain_id_matches_ape(provider, requires_infura_key):
     http_provider = RetryingHTTPProvider(
         provider.uri, session=_get_session(), retry_config=provider.infura_config
     )
-    result = http_provider.make_request("eth_chainId", [])
+    try:
+        result = http_provider.make_request("eth_chainId", [])
+    except HTTPError as err:
+        body = err.response.text if err.response is not None else ""
+        pytest.fail(f"Infura rejected eth_chainId for {provider.network.choice}: {err} {body}")
+
     assert int(result["result"], 16) == provider.network.chain_id
 
 

@@ -129,7 +129,7 @@ Pass them as `--network <ecosystem>:<network>:infura`.
 | `optimism`    | `mainnet`, `sepolia`                           | both               |
 | `polygon`     | `mainnet`, `amoy`                              | both               |
 | `robinhood`   | `mainnet`, `testnet`                           | `mainnet`          |
-| `scroll`      | `mainnet`, `sepolia`                           | `mainnet`          |
+| `scroll`      | `mainnet`                                      | `mainnet`          |
 | `sei`         | `mainnet`, `testnet`                           | none               |
 | `unichain`    | `mainnet`, `sepolia`                           | none               |
 | `zksync`      | `mainnet`, `sepolia`                           | `mainnet`          |

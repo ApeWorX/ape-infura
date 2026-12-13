@@ -17,7 +17,7 @@ NETWORKS = {
     "optimism": ["mainnet", "sepolia"],
     "polygon": ["amoy", "mainnet"],
     "robinhood": ["mainnet", "testnet"],
-    "scroll": ["mainnet", "sepolia"],
+    "scroll": ["mainnet"],  # NOTE: scroll-sepolia.infura.io no longer resolves.
     "sei": ["mainnet", "testnet"],
     "unichain": ["mainnet", "sepolia"],
     "zksync": ["mainnet", "sepolia"],
