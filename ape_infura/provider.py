@@ -8,12 +8,15 @@ from ape.exceptions import ContractLogicError, ProviderError, VirtualMachineErro
 from ape.utils.rpc import request_with_retry
 from ape_ethereum.provider import Web3Provider
 from requests import Session
-from web3 import HTTPProvider, Web3
+from web3 import Web3
 from web3.exceptions import (
     ContractLogicError as Web3ContractLogicError,
     ExtraDataLengthError,
 )
 from web3.gas_strategies.rpc import rpc_gas_price_strategy
+
+from ape_infura.config import InfuraConfig
+from ape_infura.retry import RetryingHTTPProvider, connect_websocket
 
 if TYPE_CHECKING:
     from web3.middleware import ExtraDataToPOAMiddleware
@@ -34,7 +37,7 @@ _WEBSOCKET_CAPABLE_NETWORKS = {
     "avalanche": ("fuji", "mainnet"),
     "base": ("mainnet", "sepolia"),
     "bsc": ("mainnet", "opbnb"),
-    "ethereum": ("mainnet", "sepolia"),
+    "ethereum": ("hoodi", "mainnet", "sepolia"),
     "linea": ("mainnet", "sepolia"),
     "mainnet": ("mainnet",),
     "optimism": ("mainnet", "sepolia"),
@@ -76,6 +79,10 @@ def _get_session() -> Session:
 
 class Infura(Web3Provider, UpstreamProvider):
     network_uris: dict[tuple[str, str], str] = {}
+
+    @property
+    def infura_config(self) -> InfuraConfig:
+        return self.config_manager.get_config("infura")
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -160,7 +167,9 @@ class Infura(Web3Provider, UpstreamProvider):
 
     def connect(self):
         session = _get_session()
-        http_provider = HTTPProvider(self.uri, session=session)
+        http_provider = RetryingHTTPProvider(
+            self.uri, session=session, retry_config=self.infura_config
+        )
         self._web3 = _create_web3(http_provider)
 
         if self._needs_poa_middleware:
@@ -199,6 +208,18 @@ class Infura(Web3Provider, UpstreamProvider):
                     return True
 
         return False
+
+    def connect_websocket(self, **kwargs):
+        """
+        Open a websocket connection to this provider's websocket URI,
+        retrying if Infura rate-limits the handshake.
+
+        Returns None if this network does not support websockets.
+        """
+        if (uri := self.ws_uri) is None:
+            return None
+
+        return connect_websocket(uri, config=self.infura_config, **kwargs)
 
     def disconnect(self):
         """
@@ -243,5 +264,5 @@ class Infura(Web3Provider, UpstreamProvider):
         return VirtualMachineError(message, txn=txn)
 
 
-def _create_web3(http_provider: HTTPProvider) -> Web3:
+def _create_web3(http_provider: RetryingHTTPProvider) -> Web3:
     return Web3(http_provider)

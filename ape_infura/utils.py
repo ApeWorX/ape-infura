@@ -14,8 +14,10 @@ NETWORKS = {
     "bsc": ["mainnet", "opbnb", "opbnb-testnet", "testnet"],
     "celo": [
         "mainnet",
+        "sepolia",
     ],
     "ethereum": [
+        "hoodi",
         "mainnet",
         "sepolia",
     ],

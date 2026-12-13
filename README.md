@@ -80,3 +80,28 @@ with networks.parse_network_choice("ethereum:mainnet:infura") as provider:
     # Also, access the websocket URI:
     print(provider.ws_uri)
 ```
+
+## Rate-limit retries
+
+When Infura rate-limits a request (HTTP 429) or is temporarily unavailable (HTTP 503),
+ape-infura retries it with exponential backoff and jitter, and waits for the
+`Retry-After` header when Infura sends one.
+This applies to HTTP JSON-RPC requests and to websocket handshakes opened with
+`provider.connect_websocket()`.
+If the request is still rate-limited after all retries, ape-infura raises a
+`RateLimitRetryError`.
+
+You can change the retry behavior in your `ape-config.yaml`:
+
+```yaml
+infura:
+  max_retries: 5  # retries after the first attempt; 0 disables retries
+  backoff_base: 0.5  # seconds before the first retry, doubled each retry
+  backoff_max: 8.0  # maximum seconds to wait before any single retry
+  backoff_jitter: 0.25  # up to this many random seconds added to each wait
+```
+
+## Networks
+
+Supported networks include `ethereum:hoodi`, `ethereum:sepolia`, `ethereum:mainnet`
+and `celo:sepolia`, among others.

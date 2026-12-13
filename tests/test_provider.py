@@ -2,7 +2,6 @@ import os
 from typing import TYPE_CHECKING
 
 import pytest
-import websocket  # type: ignore
 from ape import networks
 from web3.exceptions import ExtraDataLengthError
 
@@ -48,8 +47,7 @@ def test_infura_ws(provider, requires_infura_key):
     assert provider.ws_uri.startswith("wss")
 
     try:
-        ws = websocket.WebSocket()
-        ws.connect(provider.ws_uri)
+        ws = provider.connect_websocket()
         ws.close()
 
     except Exception as err:
