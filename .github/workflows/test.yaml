@@ -74,6 +74,10 @@ jobs:
         - name: Run Tests
           env:
               WEB3_INFURA_PROJECT_ID: ${{ secrets.WEB3_INFURA_PROJECT_ID }}
+              # NOTE: The matrix shares one API key, so websocket handshakes
+              #   get rate-limited more than usual; retry harder than the defaults.
+              APE_INFURA_MAX_RETRIES: 10
+              APE_INFURA_BACKOFF_MAX: 30
           run: uv run ape test -m "not fuzzing" -s --cov=ape_infura -n auto
 
 # NOTE: uncomment this block after you've marked tests with @pytest.mark.fuzzing
