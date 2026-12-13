@@ -21,6 +21,13 @@ def _http_error(status: int, headers: dict | None = None) -> HTTPError:
     return HTTPError(f"{status} error", response=response)
 
 
+@pytest.fixture(autouse=True)
+def _default_retry_settings(monkeypatch):
+    # CI tunes the retry settings via the environment; these tests use the defaults.
+    for name in ("MAX_RETRIES", "BACKOFF_BASE", "BACKOFF_MAX", "BACKOFF_JITTER"):
+        monkeypatch.delenv(f"APE_INFURA_{name}", raising=False)
+
+
 @pytest.fixture
 def sleeps(mocker):
     return mocker.patch("time.sleep")
