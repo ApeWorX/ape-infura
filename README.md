@@ -10,6 +10,7 @@ This plugin supports the following ecosystems:
 - BSC (including opBNB)
 - Celo
 - Ethereum
+- Hemi
 - Hyperliquid (HyperEVM)
 - Linea
 - Mantle
@@ -121,6 +122,7 @@ Pass them as `--network <ecosystem>:<network>:infura`.
 | `bsc`         | `mainnet`, `testnet`, `opbnb`, `opbnb-testnet` | `mainnet`, `opbnb` |
 | `celo`        | `mainnet`, `sepolia`                           | none               |
 | `ethereum`    | `mainnet`, `sepolia`, `hoodi`                  | all                |
+| `hemi`        | `mainnet`, `testnet`                           | none               |
 | `hyperliquid` | `mainnet`, `testnet`                           | `mainnet`          |
 | `linea`       | `mainnet`, `sepolia`                           | both               |
 | `mantle`      | `mainnet`, `sepolia`                           | `mainnet`          |

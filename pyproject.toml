@@ -40,6 +40,8 @@ docs = [
     "sphinx-ape",
 ]
 test = [
+    # NOTE: Hemi (hemi:mainnet, hemi:testnet) was added in evmchains 0.1.11.
+    "evmchains>=0.1.11",
     "pytest>=6.0",
     "pytest-xdist",
     "pytest-cov",
