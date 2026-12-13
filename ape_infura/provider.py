@@ -17,6 +17,7 @@ from web3.gas_strategies.rpc import rpc_gas_price_strategy
 
 from ape_infura.config import InfuraConfig
 from ape_infura.retry import RetryingHTTPProvider, connect_websocket
+from ape_infura.utils import INFURA_ECOSYSTEM_NAMES
 
 if TYPE_CHECKING:
     from web3.middleware import ExtraDataToPOAMiddleware
@@ -31,18 +32,24 @@ from web3.middleware.validation import MAX_EXTRADATA_LENGTH
 _API_KEY_ENVIRONMENT_VARIABLE_NAMES = ("WEB3_INFURA_PROJECT_ID", "WEB3_INFURA_API_KEY")
 _API_SECRET_ENVIRONMENT_VARIABLE_NAMES = ("WEB3_INFURA_PROJECT_SECRET", "WEB3_INFURA_API_SECRET")
 
-# NOTE: https://docs.infura.io/learn/websockets#supported-networks
+# NOTE: Networks with a "JSON-RPC over WebSocket" endpoint on
+#   https://docs.metamask.io/services/get-started/endpoints
 _WEBSOCKET_CAPABLE_NETWORKS = {
     "arbitrum": ("mainnet", "sepolia"),
+    "arc": ("mainnet",),
     "avalanche": ("fuji", "mainnet"),
     "base": ("mainnet", "sepolia"),
     "bsc": ("mainnet", "opbnb"),
     "ethereum": ("hoodi", "mainnet", "sepolia"),
+    "hyperliquid": ("mainnet",),
     "linea": ("mainnet", "sepolia"),
-    "mainnet": ("mainnet",),
+    "mantle": ("mainnet",),
+    "megaeth": ("mainnet",),
     "optimism": ("mainnet", "sepolia"),
     "polygon": ("amoy", "mainnet"),
+    "robinhood": ("mainnet",),
     "scroll": ("mainnet",),
+    "zksync": ("mainnet",),
 }
 
 _MAX_REQUEST_RETRIES = 15  # Number of retries before giving up
@@ -121,7 +128,8 @@ class Infura(Web3Provider, UpstreamProvider):
             sub_network = network_name.split("-")[-1] if "-" in network_name else "mainnet"
             prefix = f"opbnb-{sub_network}"
         else:
-            prefix = f"{ecosystem_name}-" if ecosystem_name != "ethereum" else ""
+            infura_name = INFURA_ECOSYSTEM_NAMES.get(ecosystem_name, ecosystem_name)
+            prefix = f"{infura_name}-" if ecosystem_name != "ethereum" else ""
             prefix = f"{prefix}{network_name}"
 
         network_uri = f"https://{prefix}.infura.io/v3/{key}"

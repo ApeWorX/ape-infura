@@ -48,9 +48,10 @@ test = [
     "websocket-client",
     "ape-arbitrum",
     "ape-avalanche",
+    "ape-base",
+    "ape-bsc",
     "ape-optimism",
     "ape-polygon",
-
 ]
 lint = [
     "mypy>=1.15.0,<2",

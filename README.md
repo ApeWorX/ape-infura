@@ -4,16 +4,22 @@ Use the [Metamask Developer](https://developer.metamask.io/) (F.K.A. Infura) pro
 This plugin supports the following ecosystems:
 
 - Arbitrum
+- Arc
 - Avalanche
 - Base
-- BSC
+- BSC (including opBNB)
 - Celo
 - Ethereum
+- Hyperliquid (HyperEVM)
 - Linea
 - Mantle
+- MegaETH
+- Monad
 - Optimism
 - Polygon
+- Robinhood Chain
 - Scroll
+- Sei
 - Unichain
 - zkSync
 
@@ -103,5 +109,31 @@ infura:
 
 ## Networks
 
-Supported networks include `ethereum:hoodi`, `ethereum:sepolia`, `ethereum:mainnet`
-and `celo:sepolia`, among others.
+ape-infura supports every EVM network on [Infura's endpoints page](https://docs.metamask.io/services/get-started/endpoints) that has an ecosystem in Ape.
+Pass them as `--network <ecosystem>:<network>:infura`.
+
+| Ecosystem     | Networks                                       | Websocket          |
+| ------------- | ---------------------------------------------- | ------------------ |
+| `arbitrum`    | `mainnet`, `sepolia`                           | both               |
+| `arc`         | `mainnet`, `testnet`                           | `mainnet`          |
+| `avalanche`   | `mainnet`, `fuji`                              | both               |
+| `base`        | `mainnet`, `sepolia`                           | both               |
+| `bsc`         | `mainnet`, `testnet`, `opbnb`, `opbnb-testnet` | `mainnet`, `opbnb` |
+| `celo`        | `mainnet`, `sepolia`                           | none               |
+| `ethereum`    | `mainnet`, `sepolia`, `hoodi`                  | all                |
+| `hyperliquid` | `mainnet`, `testnet`                           | `mainnet`          |
+| `linea`       | `mainnet`, `sepolia`                           | both               |
+| `mantle`      | `mainnet`, `sepolia`                           | `mainnet`          |
+| `megaeth`     | `mainnet`, `testnet`                           | `mainnet`          |
+| `monad`       | `mainnet`, `testnet`                           | none               |
+| `optimism`    | `mainnet`, `sepolia`                           | both               |
+| `polygon`     | `mainnet`, `amoy`                              | both               |
+| `robinhood`   | `mainnet`, `testnet`                           | `mainnet`          |
+| `scroll`      | `mainnet`, `sepolia`                           | `mainnet`          |
+| `sei`         | `mainnet`, `testnet`                           | none               |
+| `unichain`    | `mainnet`, `sepolia`                           | none               |
+| `zksync`      | `mainnet`, `sepolia`                           | `mainnet`          |
+
+Most of these ecosystems are defined by Ape itself.
+Installing an ecosystem plugin such as `ape-arbitrum`, `ape-base` or `ape-optimism` is optional,
+but adds that chain's chain-specific features.

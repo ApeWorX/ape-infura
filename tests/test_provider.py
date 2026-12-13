@@ -14,6 +14,8 @@ else:
         from web3.middleware import geth_poa_middleware as ExtraDataToPOAMiddleware  # noqa: N812
 
 from ape_infura.provider import _WEBSOCKET_CAPABLE_NETWORKS, Infura, _get_session
+from ape_infura.retry import RetryingHTTPProvider
+from ape_infura.utils import INFURA_ECOSYSTEM_NAMES
 
 
 def test_infura_http(provider):
@@ -25,7 +27,8 @@ def test_infura_http(provider):
 
     assert isinstance(provider, Infura)
     assert provider.http_uri.startswith("https")
-    ecosystem_uri = "" if ecosystem == "ethereum" else f"{ecosystem}-"
+    infura_name = INFURA_ECOSYSTEM_NAMES.get(ecosystem, ecosystem)
+    ecosystem_uri = "" if ecosystem == "ethereum" else f"{infura_name}-"
     if "opbnb" in network:
         expected = (
             "https://opbnb-mainnet.infura.io/v3/"
@@ -146,6 +149,17 @@ def test_chain_id(networks, requires_infura_key):
 
     with networks.ethereum.mainnet.use_provider("infura") as infura:
         assert infura.chain_id == 1
+
+
+def test_chain_id_matches_ape(provider, requires_infura_key):
+    """
+    Every network we map must be the chain ape thinks it is.
+    """
+    http_provider = RetryingHTTPProvider(
+        provider.uri, session=_get_session(), retry_config=provider.infura_config
+    )
+    result = http_provider.make_request("eth_chainId", [])
+    assert int(result["result"], 16) == provider.network.chain_id
 
 
 def test_chain_id_cached(mocker, networks, offline_infura_key):
