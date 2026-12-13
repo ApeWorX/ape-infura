@@ -48,7 +48,6 @@ test = [
     "websocket-client",
     "ape-arbitrum",
     "ape-avalanche",
-    "ape-blast",
     "ape-optimism",
     "ape-polygon",
 

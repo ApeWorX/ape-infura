@@ -6,17 +6,14 @@ This plugin supports the following ecosystems:
 - Arbitrum
 - Avalanche
 - Base
-- Blast
 - BSC
 - Celo
 - Ethereum
 - Linea
 - Mantle
 - Optimism
-- Palm
 - Polygon
 - Scroll
-- Starknet
 - Unichain
 - zkSync
 
