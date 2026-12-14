@@ -14,8 +14,9 @@ else:
     except ImportError:  # pragma: no cover
         from web3.middleware import geth_poa_middleware as ExtraDataToPOAMiddleware  # noqa: N812
 
+from ape_ethereum.retry import RetryingHTTPProvider
+
 from ape_infura.provider import _WEBSOCKET_CAPABLE_NETWORKS, Infura, _get_session
-from ape_infura.retry import RetryingHTTPProvider
 from ape_infura.utils import INFURA_ECOSYSTEM_NAMES
 
 
@@ -157,7 +158,7 @@ def test_chain_id_matches_ape(provider, requires_infura_key):
     Every network we map must be the chain ape thinks it is.
     """
     http_provider = RetryingHTTPProvider(
-        provider.uri, session=_get_session(), retry_config=provider.infura_config
+        provider.uri, session=_get_session(), retry_settings=provider.retry_settings
     )
     try:
         result = http_provider.make_request("eth_chainId", [])

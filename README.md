@@ -91,22 +91,72 @@ with networks.parse_network_choice("ethereum:mainnet:infura") as provider:
 ## Rate-limit retries
 
 When Infura rate-limits a request (HTTP 429) or is temporarily unavailable (HTTP 503),
-ape-infura retries it with exponential backoff and jitter, and waits for the
-`Retry-After` header when Infura sends one.
-This applies to HTTP JSON-RPC requests and to websocket handshakes opened with
-`provider.connect_websocket()`.
-If the request is still rate-limited after all retries, ape-infura raises a
+Ape retries it with exponential backoff and jitter, and waits for the
+`Retry-After` header when one is sent.
+This applies to HTTP JSON-RPC requests (including direct `provider.web3.eth.*` calls
+and batches) and to websocket handshakes opened with `provider.connect_websocket()`.
+If the request is still rate-limited after all retries, Ape raises a
 `RateLimitRetryError`.
 
-You can change the retry behavior in your `ape-config.yaml`:
+### Infura plans
+
+ape-infura picks retry settings from your Infura plan. Set it in your
+`ape-config.yaml` (or with `APE_INFURA_PLAN=developer`) as a shortcut:
 
 ```yaml
 infura:
-  max_retries: 5  # retries after the first attempt; 0 disables retries
-  backoff_base: 0.5  # seconds before the first retry, doubled each retry
-  backoff_max: 8.0  # maximum seconds to wait before any single retry
-  backoff_jitter: 0.25  # up to this many random seconds added to each wait
+  plan: developer  # free, developer, or team
 ```
+
+If `plan` is not set, the `free` preset is used. Delays are in milliseconds:
+
+| Plan        | Credits per second | Daily credits | `min_retry_delay` | `max_retry_delay` | `retry_jitter` | `max_retries` |
+| ----------- | ------------------ | ------------- | ----------------- | ----------------- | -------------- | ------------- |
+| Free (Core) | 500                | 3,000,000     | 500               | 8,000             | 250            | 5             |
+| Developer   | 4,000              | 15,000,000    | 250               | 4,000             | 125            | 5             |
+| Team        | 40,000             | 75,000,000    | 100               | 2,000             | 50             | 5             |
+
+The credits columns are Infura's published limits (see
+[Infura pricing](https://docs.infura.io/get-started/pricing); each method costs a
+different number of credits, for example `eth_call` costs 80, see
+[credit costs](https://docs.infura.io/get-started/pricing/credit-cost)).
+A throughput limit (HTTP 429) clears when the per-second window resets, so about a
+second is enough on any plan. The free plan has the smallest budget, so its requests
+are the most likely to be limited and to stay limited while other requests share the
+key; it waits longer between retries. Higher plans have more headroom (8x and 80x the
+free throughput), so they retry sooner. Every preset retries up to 5 times, so a
+request that keeps failing still gives up in bounded time.
+
+You can override individual settings; anything you set wins over the plan's preset,
+field by field:
+
+```yaml
+infura:
+  plan: developer
+  retry:
+    max_retries: 8  # retries after the first attempt; 0 disables retries
+    min_retry_delay: 500  # milliseconds before the first retry, doubled each retry
+    max_retry_delay: 8000  # maximum milliseconds to wait before any single retry
+    retry_jitter: 250  # up to this many random milliseconds added to each wait
+```
+
+### Infura plan limits
+
+Infura limits throughput in credits per second, and each method costs a different
+number of credits (for example, `eth_call` costs 80 credits). See
+[Infura pricing](https://docs.infura.io/get-started/pricing) and
+[credit costs](https://docs.infura.io/get-started/pricing/credit-cost):
+
+| Plan        | Credits per second | Daily credits |
+| ----------- | ------------------ | ------------- |
+| Free (Core) | 500                | 3,000,000     |
+| Developer   | 4,000              | 15,000,000    |
+| Team        | 40,000             | 75,000,000    |
+
+If you keep hitting the throughput limit, raise `max_retries` or `max_retry_delay`,
+or slow down your requests. Exceeding the daily credit limit returns HTTP 402, which is
+not retried because access stays blocked until the daily reset at 00:00 UTC. See
+[Avoid rate limiting](https://docs.infura.io/how-to/avoid-rate-limiting/).
 
 ## Networks
 

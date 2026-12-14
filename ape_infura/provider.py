@@ -5,8 +5,8 @@ from typing import TYPE_CHECKING
 
 from ape.api import UpstreamProvider
 from ape.exceptions import ContractLogicError, ProviderError, VirtualMachineError
-from ape.utils.rpc import request_with_retry
 from ape_ethereum.provider import Web3Provider
+from ape_ethereum.retry import RetryingHTTPProvider
 from requests import Session
 from web3 import Web3
 from web3.exceptions import (
@@ -16,7 +16,6 @@ from web3.exceptions import (
 from web3.gas_strategies.rpc import rpc_gas_price_strategy
 
 from ape_infura.config import InfuraConfig
-from ape_infura.retry import RetryingHTTPProvider, connect_websocket
 from ape_infura.utils import INFURA_ECOSYSTEM_NAMES
 
 if TYPE_CHECKING:
@@ -51,9 +50,6 @@ _WEBSOCKET_CAPABLE_NETWORKS = {
     "scroll": ("mainnet",),
     "zksync": ("mainnet",),
 }
-
-_MAX_REQUEST_RETRIES = 15  # Number of retries before giving up
-_REQUEST_RETRY_DELAY = 5  # Delay in seconds between retries
 
 
 class InfuraProviderError(ProviderError):
@@ -157,26 +153,10 @@ class Infura(Web3Provider, UpstreamProvider):
     def connection_str(self) -> str:
         return self.uri
 
-    @cached_property
-    def chain_id(self):
-        return request_with_retry(
-            lambda: self._get_chain_id(),
-            max_retries=_MAX_REQUEST_RETRIES,
-            min_retry_delay=_REQUEST_RETRY_DELAY * 1_000,
-        )
-
-    def _get_chain_id(self):
-        result = self.make_request("eth_chainId", [])
-        if isinstance(result, int):
-            return result
-
-        # Is a hex.
-        return int(result, 16)
-
     def connect(self):
         session = _get_session()
         http_provider = RetryingHTTPProvider(
-            self.uri, session=session, retry_config=self.infura_config
+            self.uri, session=session, retry_settings=self.retry_settings
         )
         self._web3 = _create_web3(http_provider)
 
@@ -196,7 +176,7 @@ class Infura(Web3Provider, UpstreamProvider):
         linea = (59144, 59140)
         blast = (11155111, 168587773)
 
-        chain_id = self.chain_id  # NOTE: Includes retry mechanism
+        chain_id = self.chain_id  # NOTE: Rate-limited requests are retried by Ape.
         if chain_id in (*optimism, *polygon, *linea, *blast):
             return True
 
@@ -227,7 +207,16 @@ class Infura(Web3Provider, UpstreamProvider):
         if (uri := self.ws_uri) is None:
             return None
 
-        return connect_websocket(uri, config=self.infura_config, **kwargs)
+        import websocket  # Only needed for websocket connections.
+
+        def connect():
+            ws = websocket.WebSocket()
+            ws.connect(uri, **kwargs)
+            return ws
+
+        # NOTE: Handshake rejections with HTTP 429/503 are retried using the
+        #   provider's retry settings.
+        return self.retry_settings.call(connect, description="Infura websocket handshake")
 
     def disconnect(self):
         """
