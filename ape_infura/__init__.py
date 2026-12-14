@@ -1,6 +1,13 @@
 from ape import plugins
 
 
+@plugins.register(plugins.Config)
+def config_class():
+    from ape_infura.config import InfuraConfig
+
+    return InfuraConfig
+
+
 @plugins.register(plugins.ProviderPlugin)
 def providers():
     from ape_infura.provider import Infura
@@ -17,6 +24,11 @@ def __getattr__(name: str):
 
         return Infura
 
+    if name == "InfuraConfig":
+        from ape_infura.config import InfuraConfig
+
+        return InfuraConfig
+
     if name == "NETWORKS":
         from ape_infura.utils import NETWORKS
 
@@ -27,5 +39,6 @@ def __getattr__(name: str):
 
 __all__ = [
     "Infura",
+    "InfuraConfig",
     "NETWORKS",
 ]

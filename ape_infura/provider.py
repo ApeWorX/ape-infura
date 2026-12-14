@@ -5,15 +5,17 @@ from typing import TYPE_CHECKING
 
 from ape.api import UpstreamProvider
 from ape.exceptions import ContractLogicError, ProviderError, VirtualMachineError
-from ape.utils.rpc import request_with_retry
 from ape_ethereum.provider import Web3Provider
+from ape_ethereum.retry import RetryingHTTPProvider
 from requests import Session
-from web3 import HTTPProvider, Web3
+from web3 import Web3
 from web3.exceptions import (
     ContractLogicError as Web3ContractLogicError,
     ExtraDataLengthError,
 )
 from web3.gas_strategies.rpc import rpc_gas_price_strategy
+
+from ape_infura.config import InfuraConfig
 
 if TYPE_CHECKING:
     from web3.middleware import ExtraDataToPOAMiddleware
@@ -33,18 +35,14 @@ _WEBSOCKET_CAPABLE_NETWORKS = {
     "arbitrum": ("mainnet", "sepolia"),
     "avalanche": ("fuji", "mainnet"),
     "base": ("mainnet", "sepolia"),
-    "blast": ("mainnet",),
     "bsc": ("mainnet", "opbnb"),
-    "ethereum": ("holesky", "mainnet", "sepolia"),
+    "ethereum": ("hoodi", "mainnet", "sepolia"),
     "linea": ("mainnet", "sepolia"),
     "mainnet": ("mainnet",),
     "optimism": ("mainnet", "sepolia"),
     "polygon": ("amoy", "mainnet"),
     "scroll": ("mainnet",),
 }
-
-_MAX_REQUEST_RETRIES = 15  # Number of retries before giving up
-_REQUEST_RETRY_DELAY = 5  # Delay in seconds between retries
 
 
 class InfuraProviderError(ProviderError):
@@ -77,6 +75,10 @@ def _get_session() -> Session:
 
 class Infura(Web3Provider, UpstreamProvider):
     network_uris: dict[tuple[str, str], str] = {}
+
+    @property
+    def infura_config(self) -> InfuraConfig:
+        return self.config_manager.get_config("infura")
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -143,25 +145,11 @@ class Infura(Web3Provider, UpstreamProvider):
     def connection_str(self) -> str:
         return self.uri
 
-    @cached_property
-    def chain_id(self):
-        return request_with_retry(
-            lambda: self._get_chain_id(),
-            max_retries=_MAX_REQUEST_RETRIES,
-            min_retry_delay=_REQUEST_RETRY_DELAY * 1_000,
-        )
-
-    def _get_chain_id(self):
-        result = self.make_request("eth_chainId", [])
-        if isinstance(result, int):
-            return result
-
-        # Is a hex.
-        return int(result, 16)
-
     def connect(self):
         session = _get_session()
-        http_provider = HTTPProvider(self.uri, session=session)
+        http_provider = RetryingHTTPProvider(
+            self.uri, session=session, retry_settings=self.retry_settings
+        )
         self._web3 = _create_web3(http_provider)
 
         if self._needs_poa_middleware:
@@ -180,7 +168,7 @@ class Infura(Web3Provider, UpstreamProvider):
         linea = (59144, 59140)
         blast = (11155111, 168587773)
 
-        chain_id = self.chain_id  # NOTE: Includes retry mechanism
+        chain_id = self.chain_id  # NOTE: Rate-limited requests are retried by Ape.
         if chain_id in (*optimism, *polygon, *linea, *blast):
             return True
 
@@ -200,6 +188,27 @@ class Infura(Web3Provider, UpstreamProvider):
                     return True
 
         return False
+
+    def connect_websocket(self, **kwargs):
+        """
+        Open a websocket connection to this provider's websocket URI,
+        retrying if Infura rate-limits the handshake.
+
+        Returns None if this network does not support websockets.
+        """
+        if (uri := self.ws_uri) is None:
+            return None
+
+        import websocket  # Only needed for websocket connections.
+
+        def connect():
+            ws = websocket.WebSocket()
+            ws.connect(uri, **kwargs)
+            return ws
+
+        # NOTE: Handshake rejections with HTTP 429/503 are retried using the
+        #   provider's retry settings.
+        return self.retry_settings.call(connect, description="Infura websocket handshake")
 
     def disconnect(self):
         """
@@ -244,5 +253,5 @@ class Infura(Web3Provider, UpstreamProvider):
         return VirtualMachineError(message, txn=txn)
 
 
-def _create_web3(http_provider: HTTPProvider) -> Web3:
+def _create_web3(http_provider: RetryingHTTPProvider) -> Web3:
     return Web3(http_provider)

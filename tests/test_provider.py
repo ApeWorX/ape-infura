@@ -2,7 +2,6 @@ import os
 from typing import TYPE_CHECKING
 
 import pytest
-import websocket  # type: ignore
 from ape import networks
 from web3.exceptions import ExtraDataLengthError
 
@@ -39,7 +38,7 @@ def test_infura_http(provider):
     assert expected in provider.uri
 
 
-def test_infura_ws(provider):
+def test_infura_ws(provider, requires_infura_key):
     ecosystem = provider.network.ecosystem.name
     if provider.network.name not in _WEBSOCKET_CAPABLE_NETWORKS.get(ecosystem, []):
         assert provider.ws_uri is None
@@ -48,8 +47,7 @@ def test_infura_ws(provider):
     assert provider.ws_uri.startswith("wss")
 
     try:
-        ws = websocket.WebSocket()
-        ws.connect(provider.ws_uri)
+        ws = provider.connect_websocket()
         ws.close()
 
     except Exception as err:
@@ -116,8 +114,8 @@ def test_uri_with_random_api_key(provider, mocker):
     provider.disconnect()
 
 
-def test_dynamic_poa_check(mocker):
-    real = networks.ethereum.holesky.get_provider("infura")
+def test_dynamic_poa_check(mocker, offline_infura_key):
+    real = networks.ethereum.sepolia.get_provider("infura")
     mock_web3 = mocker.MagicMock()
     mock_web3.eth.get_block.side_effect = ExtraDataLengthError
     infura = Infura(name=real.name, network=real.network)
@@ -142,22 +140,22 @@ def test_api_secret():
     del os.environ["WEB3_INFURA_PROJECT_SECRET"]
 
 
-def test_chain_id(networks):
+def test_chain_id(networks, requires_infura_key):
     with networks.ethereum.sepolia.use_provider("infura") as infura:
         assert infura.chain_id == 11155111
 
-    with networks.ethereum.holesky.use_provider("infura") as infura:
-        assert infura.chain_id == 17000
+    with networks.ethereum.mainnet.use_provider("infura") as infura:
+        assert infura.chain_id == 1
 
 
-def test_chain_id_cached(mocker, networks):
+def test_chain_id_cached(mocker, networks, offline_infura_key):
     """
     A test just showing we utilize a cached chain ID
     to limit unnecessary requests.
     """
 
     infura = networks.ethereum.sepolia.get_provider("infura")
-    infura.connect()
+    # Do not connect: the web3 client is replaced with a mock below.
 
     class ChainIdTracker:
         call_count = 0
@@ -174,7 +172,7 @@ def test_chain_id_cached(mocker, networks):
     infura._web3 = mock_web3
 
     # Start off fresh for the sake of the test.
-    infura.__dict__.pop("chain_id")
+    infura.__dict__.pop("chain_id", None)
 
     _ = infura.chain_id
     _ = infura.chain_id  # Call again!

@@ -11,17 +11,13 @@ NETWORKS = {
         "mainnet",
         "sepolia",
     ],
-    "blast": [
+    "bsc": ["mainnet", "opbnb", "opbnb-testnet", "testnet"],
+    "celo": [
         "mainnet",
         "sepolia",
     ],
-    "bsc": ["mainnet", "opbnb", "opbnb-testnet", "testnet"],
-    "celo": [
-        "alfajores",
-        "mainnet",
-    ],
     "ethereum": [
-        "holesky",
+        "hoodi",
         "mainnet",
         "sepolia",
     ],
@@ -37,19 +33,11 @@ NETWORKS = {
         "mainnet",
         "sepolia",
     ],
-    "palm": [
-        "mainnet",
-        "testnet",
-    ],
     "polygon": [
         "amoy",
         "mainnet",
     ],
     "scroll": ["mainnet", "sepolia"],
-    "starknet": [
-        "mainnet",
-        "sepolia",
-    ],
     "unichain": [
         "sepolia",
     ],
