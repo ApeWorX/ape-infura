@@ -1,30 +1,41 @@
 from ape.api.config import PluginConfig
+from ape.utils import RetrySettings
+from pydantic import Field
 from pydantic_settings import SettingsConfigDict
 
 
 class InfuraConfig(PluginConfig):
     """
-    Settings for retrying requests that Infura rate-limits (HTTP 429) or
-    reports as temporarily unavailable (HTTP 503).
+    Settings for the Infura provider.
 
-    Configure in ``ape-config.yaml``::
+    Infura rate-limits requests that exceed your plan's credits-per-second
+    throughput (HTTP ``429``). Ape retries those requests, and requests that
+    Infura reports as temporarily unavailable (HTTP ``503``), with exponential
+    backoff and jitter.
+
+    Configure the retries in ``ape-config.yaml`` (delays are in milliseconds)::
 
         infura:
-          max_retries: 5
-          backoff_base: 0.5
-          backoff_max: 8.0
+          retry:
+            max_retries: 8
+            max_retry_delay: 30000
+
+    Or with environment variables, either as JSON or per setting::
+
+        APE_INFURA_RETRY='{"max_retries": 8}'
+        APE_INFURA_RETRY__MAX_RETRIES=8
     """
 
-    max_retries: int = 5
-    """How many times to retry a rate-limited request before giving up."""
+    retry: RetrySettings = Field(
+        default_factory=lambda: RetrySettings(
+            max_retries=5,
+            min_retry_delay=500,
+            max_retry_delay=8_000,
+            retry_jitter=250,
+        )
+    )
+    """How Ape retries requests that Infura rate-limits."""
 
-    backoff_base: float = 0.5
-    """Seconds to wait before the first retry. Doubles on each later retry."""
-
-    backoff_max: float = 8.0
-    """Upper bound, in seconds, on the wait before any single retry."""
-
-    backoff_jitter: float = 0.25
-    """Up to this many seconds of random jitter are added to each wait."""
-
-    model_config = SettingsConfigDict(extra="allow", env_prefix="APE_INFURA_")
+    model_config = SettingsConfigDict(
+        extra="allow", env_prefix="APE_INFURA_", env_nested_delimiter="__"
+    )

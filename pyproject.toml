@@ -26,7 +26,9 @@ classifiers = [
 ]
 requires-python = ">=3.10"
 dependencies = [
-    "eth-ape>=0.8.1,<0.9",
+    # TODO(TEMPORARY): install the unreleased ape retry API from ApeWorX/ape#2879 for CI.
+    #   Remove after that change is released.
+    "eth-ape @ git+https://github.com/ApeWorX/ape@feat/provider-retry-settings",
     "web3>=6.20.1,<9",
     "requests>=2.28.1,<3",
 ]
