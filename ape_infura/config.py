@@ -82,35 +82,12 @@ class InfuraConfig(PluginConfig):
     """
     Settings for the Infura provider.
 
-    Infura rate-limits requests that exceed your plan's credits-per-second
-    throughput (HTTP 429). Ape retries those requests, and requests that
-    Infura reports as temporarily unavailable (HTTP 503), with exponential
-    backoff and jitter.
-
-    Set your Infura plan as a shortcut for retry settings suited to it::
-
-        infura:
-          plan: developer
-
-    Or set individual retry settings (delays are in milliseconds). Anything you
-    set here overrides the plan's preset::
-
-        infura:
-          plan: developer
-          retry:
-            max_retries: 8
-
-    Environment variables work too::
-
-        APE_INFURA_PLAN=team
-        APE_INFURA_RETRY__MAX_RETRIES=8
+    ``plan`` selects a retry preset (see ``PLAN_RETRY_PRESETS``); ``None`` means ``free``.
+    Fields set in ``retry`` override the preset field by field.
     """
 
     plan: InfuraPlan | None = None
-    """
-    Your Infura plan ("free", "developer" or "team"), used as a shortcut for
-    retry settings. "None" behaves like "free".
-    """
+    """Infura plan used as a retry-settings shortcut. ``None`` behaves like ``free``."""
 
     retry: RetryOverrides = Field(default_factory=RetryOverrides)
     """Retry settings that override the preset for the configured plan."""
