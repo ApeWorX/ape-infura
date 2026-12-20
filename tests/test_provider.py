@@ -181,3 +181,16 @@ def test_chain_id_cached(mocker, networks):
     _ = infura.chain_id  # Once more!
 
     assert tracker.call_count == 1
+
+
+def test_api_keys_ignores_empty_and_whitespace_entries(mocker):
+    from ape_infura.provider import Infura, MissingProjectKeyError
+
+    provider = object.__new__(Infura)
+    mocker.patch.dict("os.environ", {"WEB3_INFURA_PROJECT_ID": "key1, , key2,"}, clear=True)
+    assert provider._api_keys == {"key1", "key2"}
+
+    provider_empty = object.__new__(Infura)
+    mocker.patch.dict("os.environ", {"WEB3_INFURA_PROJECT_ID": " ,  "}, clear=True)
+    with pytest.raises(MissingProjectKeyError):
+        _ = provider_empty._api_keys
