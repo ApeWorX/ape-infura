@@ -95,7 +95,7 @@ class Infura(Web3Provider, UpstreamProvider):
         api_keys = set()
         for env_var_name in _API_KEY_ENVIRONMENT_VARIABLE_NAMES:
             if env_var := os.environ.get(env_var_name):
-                api_keys.update({key.strip() for key in env_var.split(",")})
+                api_keys.update({k for key in env_var.split(",") if (k := key.strip())})
 
         if not api_keys:
             raise MissingProjectKeyError()
